@@ -34,7 +34,7 @@ export default function Home() {
     setError(null);
 
     try {
-      const res = await fetch("/api/pedigree", {
+      const res = await fetch("http://127.0.0.1:8000/api/pedigree", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -43,16 +43,8 @@ export default function Home() {
           interview: nextInterview ?? interview
         })
       });
-      const data = await res.json().catch(() => ({}));
+      const data = await res.json();
       if (id !== requestId.current) return;
-      if (!res.ok) {
-        const detail =
-          typeof data.detail === "string"
-            ? data.detail
-            : "가계도 생성에 실패했습니다.";
-        setError(detail);
-        return;
-      }
       if (data.status === "success") {
         setDataset(data.dataset);
       } else {

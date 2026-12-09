@@ -86,14 +86,50 @@ def _apply_health(node, person):
     return node
 
 
+def _has_identity(person):
+    if not person:
+        return False
+    return bool(person.get("sex") or person.get("age") or person.get("disease") or person.get("deceased"))
+
+
+def _reported(person):
+    """True only after the user has given age, disease, or death. Default sex alone does not count."""
+    if not isinstance(person, dict):
+        return False
+    return bool(person.get("age") or person.get("disease") or person.get("deceased"))
+
+
 def _attach_children(nodes, parent_name, parent_sex, children, prefix, label_prefix):
-    kids = [c for c in (children or []) if c]
+    """Add a spouse and children the way pedigreejs addchild() does.
+
+    The spouse is placed beside the parent. If the parent already has parents,
+    the spouse copies those ids and sets noparents so the parent lines are not
+    drawn. father/mother must be real people; 0 makes pedigreejs crash while
+    looking up coordinates.
+    """
+    kids = [c for c in (children or []) if _has_identity(c)]
     if not kids:
         return
-    partner = f"{prefix}_partner"
+    parent_idx = next(i for i, n in enumerate(nodes) if n["name"] == parent_name)
+    parent = nodes[parent_idx]
     partner_sex = "F" if parent_sex == "M" else "M"
-    nodes.append(_node(partner, "", partner_sex, {"noparents": True}))
-    father, mother = (parent_name, partner) if parent_sex == "M" else (partner, parent_name)
+    partner_name = f"{prefix}_partner"
+    partner = {"name": partner_name, "sex": partner_sex, "noparents": True}
+    if parent.get("mother") and parent.get("father"):
+        partner["mother"] = parent["mother"]
+        partner["father"] = parent["father"]
+    else:
+        partner["top_level"] = True
+
+    if parent_sex == "F":
+        nodes.insert(parent_idx, partner)
+        parent_idx += 1
+    else:
+        nodes.insert(parent_idx + 1, partner)
+
+    father = partner_name if parent_sex == "F" else parent_name
+    mother = parent_name if parent_sex == "F" else partner_name
+    insert_at = parent_idx + 1
     for i, child in enumerate(kids):
         sex = _norm_sex(child.get("sex"), "F")
         child_node = _apply_health(
@@ -105,7 +141,8 @@ def _attach_children(nodes, parent_name, parent_sex, children, prefix, label_pre
             ),
             child,
         )
-        nodes.append(child_node)
+        nodes.insert(insert_at, child_node)
+        insert_at += 1
 
 
 def build_from_interview(interview: dict, sibling_count: int = 0):
@@ -120,32 +157,29 @@ def build_from_interview(interview: dict, sibling_count: int = 0):
     siblings = interview.get("siblings") or []
     father = interview.get("father") or {"sex": "M"}
     mother = interview.get("mother") or {"sex": "F"}
-    maternal_sibs = interview.get("maternalSibs") or []
-    paternal_sibs = interview.get("paternalSibs") or []
+    maternal_sibs = [s for s in (interview.get("maternalSibs") or []) if _has_identity(s)]
+    paternal_sibs = [s for s in (interview.get("paternalSibs") or []) if _has_identity(s)]
     maternal_gf = interview.get("maternalGf")
     maternal_gm = interview.get("maternalGm")
     paternal_gf = interview.get("paternalGf")
     paternal_gm = interview.get("paternalGm")
 
-    include_maternal_gp = bool(maternal_sibs or (maternal_gf and (maternal_gf.get("age") or maternal_gf.get("deceased") or maternal_gf.get("disease"))) or (maternal_gm and (maternal_gm.get("age") or maternal_gm.get("deceased") or maternal_gm.get("disease"))))
-    include_paternal_gp = bool(paternal_sibs or (paternal_gf and (paternal_gf.get("age") or paternal_gf.get("deceased") or paternal_gf.get("disease"))) or (paternal_gm and (paternal_gm.get("age") or paternal_gm.get("deceased") or paternal_gm.get("disease"))))
+    include_maternal_gp = bool(maternal_sibs or _reported(maternal_gf) or _reported(maternal_gm))
+    include_paternal_gp = bool(paternal_sibs or _reported(paternal_gf) or _reported(paternal_gm))
 
-    if include_paternal_gp:
+    # Once either side has grandparents, draw both couples. Otherwise the
+    # parent without grandparents is placed on the grandparent row and a
+    # diagonal line cuts across the chart.
+    show_gp = include_paternal_gp or include_maternal_gp
+    if show_gp:
         nodes.append(_apply_health(_node("pgf", "친조부", "M", {"top_level": True}), paternal_gf))
         nodes.append(_apply_health(_node("pgm", "친조모", "F", {"top_level": True}), paternal_gm))
-    if include_maternal_gp:
         nodes.append(_apply_health(_node("mgf", "외조부", "M", {"top_level": True}), maternal_gf))
         nodes.append(_apply_health(_node("mgm", "외조모", "F", {"top_level": True}), maternal_gm))
-
-    father_extra = {}
-    mother_extra = {}
-    if include_paternal_gp:
         father_extra = {"father": "pgf", "mother": "pgm"}
-    else:
-        father_extra = {"top_level": True}
-    if include_maternal_gp:
         mother_extra = {"father": "mgf", "mother": "mgm"}
     else:
+        father_extra = {"top_level": True}
         mother_extra = {"top_level": True}
 
     nodes.append(_apply_health(_node("father", "아버지", "M", father_extra), father))
@@ -154,7 +188,7 @@ def build_from_interview(interview: dict, sibling_count: int = 0):
     for i, sib in enumerate(paternal_sibs):
         sex = _norm_sex(sib.get("sex"), "M")
         label = "고모" if sex == "F" else "삼촌"
-        extra = {"father": "pgf", "mother": "pgm"} if include_paternal_gp else {"top_level": True}
+        extra = {"father": "pgf", "mother": "pgm"} if show_gp else {"top_level": True}
         name = f"psib{i+1}"
         nodes.append(_apply_health(_node(name, f"{label}{i+1}", sex, extra), sib))
         _attach_children(nodes, name, sex, sib.get("children"), f"psib{i+1}", "사촌")
@@ -162,7 +196,7 @@ def build_from_interview(interview: dict, sibling_count: int = 0):
     for i, sib in enumerate(maternal_sibs):
         sex = _norm_sex(sib.get("sex"), "M")
         label = "이모" if sex == "F" else "외삼촌"
-        extra = {"father": "mgf", "mother": "mgm"} if include_maternal_gp else {"top_level": True}
+        extra = {"father": "mgf", "mother": "mgm"} if show_gp else {"top_level": True}
         name = f"msib{i+1}"
         nodes.append(_apply_health(_node(name, f"{label}{i+1}", sex, extra), sib))
         _attach_children(nodes, name, sex, sib.get("children"), f"msib{i+1}", "사촌")

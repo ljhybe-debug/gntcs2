@@ -83,8 +83,8 @@ export default function PedigreeCanvas({ dataset }: PedigreeProps) {
       buildPedigree({
         targetDiv: "pedigree_canvas",
         btn_target: "pedigree_history",
-        width: 860,
-        height: 560,
+        width: 1100,
+        height: 640,
         symbol_size: 30,
         store_type: "array",
         edit: false,

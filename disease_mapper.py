@@ -182,9 +182,10 @@ def build_from_interview(interview: dict, sibling_count: int = 0):
         father_extra = {"top_level": True}
         mother_extra = {"top_level": True}
 
-    nodes.append(_apply_health(_node("father", "아버지", "M", father_extra), father))
-    nodes.append(_apply_health(_node("mother", "어머니", "F", mother_extra), mother))
-
+    # Paternal aunts and uncles must come before the father. pedigreejs assigns
+    # left-to-right positions from dataset order. If the father is first, the
+    # uncle and his children land between the father and the mother, and the
+    # marriage line steps across them.
     for i, sib in enumerate(paternal_sibs):
         sex = _norm_sex(sib.get("sex"), "M")
         label = "고모" if sex == "F" else "삼촌"
@@ -192,6 +193,9 @@ def build_from_interview(interview: dict, sibling_count: int = 0):
         name = f"psib{i+1}"
         nodes.append(_apply_health(_node(name, f"{label}{i+1}", sex, extra), sib))
         _attach_children(nodes, name, sex, sib.get("children"), f"psib{i+1}", "사촌")
+
+    nodes.append(_apply_health(_node("father", "아버지", "M", father_extra), father))
+    nodes.append(_apply_health(_node("mother", "어머니", "F", mother_extra), mother))
 
     for i, sib in enumerate(maternal_sibs):
         sex = _norm_sex(sib.get("sex"), "M")

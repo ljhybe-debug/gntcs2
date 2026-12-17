@@ -53,6 +53,25 @@ function buildPedigree(opts: Record<string, unknown>) {
   throw new Error("pedigreejs.build is not available");
 }
 
+function fitSvgToDiagram(container: HTMLElement) {
+  const svg = container.querySelector("svg");
+  const diagram = container.querySelector("g.diagram");
+  if (!svg || !diagram) return;
+
+  const box = (diagram as SVGGraphicsElement).getBBox();
+  const pad = 72;
+  const x = box.x - pad;
+  const y = box.y - pad;
+  const width = Math.max(box.width + pad * 2, 640);
+  const height = Math.max(box.height + pad * 2, 420);
+
+  svg.setAttribute("viewBox", `${x} ${y} ${width} ${height}`);
+  svg.setAttribute("width", String(Math.ceil(width)));
+  svg.setAttribute("height", String(Math.ceil(height)));
+  svg.style.maxWidth = "none";
+  svg.style.overflow = "visible";
+}
+
 export default function PedigreeCanvas({ dataset }: PedigreeProps) {
   const [jqueryReady, setJqueryReady] = useState(false);
   const [d3Ready, setD3Ready] = useState(false);
@@ -80,11 +99,12 @@ export default function PedigreeCanvas({ dataset }: PedigreeProps) {
 
     try {
       setError(null);
+      const people = dataset.length;
       buildPedigree({
         targetDiv: "pedigree_canvas",
         btn_target: "pedigree_history",
-        width: 1100,
-        height: 640,
+        width: Math.max(1100, people * 90),
+        height: Math.max(640, people * 48),
         symbol_size: 30,
         store_type: "array",
         edit: false,
@@ -92,6 +112,7 @@ export default function PedigreeCanvas({ dataset }: PedigreeProps) {
         diseases: DISEASES,
         dataset: toPedigreeDataset(dataset)
       });
+      if (container) fitSvgToDiagram(container);
     } catch (err) {
       console.error("Pedigree 렌더링 에러:", err);
       setError(err instanceof Error ? err.message : "Pedigree render failed");
@@ -133,7 +154,7 @@ export default function PedigreeCanvas({ dataset }: PedigreeProps) {
       {error ? <div className="text-sm text-red-600 py-2">{error}</div> : null}
       <div
         id="pedigree_canvas"
-        className="overflow-auto min-h-[380px] border border-slate-100 rounded-lg bg-white p-2"
+        className="max-h-[75vh] min-h-[380px] overflow-auto border border-slate-100 rounded-lg bg-white p-2"
       />
     </div>
   );

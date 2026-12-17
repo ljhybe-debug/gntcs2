@@ -23,9 +23,16 @@ export function buildDialogueTranscript(messages: ChatMessage[]): string {
     .join("\n");
 }
 
+export interface ChatSnapshot {
+  messages: ChatMessage[];
+  flow: FlowState;
+}
+
 interface DialogueChatProps {
   onSiblingCount?: (count: number) => void;
   onMessagesChange?: (messages: ChatMessage[]) => void;
+  onSnapshot?: (snapshot: ChatSnapshot) => void;
+  restored?: ChatSnapshot | null;
   onPatientAnswer?: (payload: {
     messages: ChatMessage[];
     siblingCount: number;
@@ -37,6 +44,8 @@ interface DialogueChatProps {
 export default function DialogueChat({
   onSiblingCount,
   onMessagesChange,
+  onSnapshot,
+  restored,
   onPatientAnswer,
   onReset
 }: DialogueChatProps) {
@@ -50,6 +59,19 @@ export default function DialogueChat({
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
   }, [messages]);
+
+  useEffect(() => {
+    onSnapshot?.({ messages, flow });
+  }, [messages, flow, onSnapshot]);
+
+  useEffect(() => {
+    if (!restored) return;
+    setFlow(restored.flow);
+    setMessages(restored.messages);
+    setDraft("");
+    onSiblingCount?.(restored.flow.interview.siblingCount);
+    onMessagesChange?.(restored.messages);
+  }, [restored]);
 
   function appendAnswer(text: string) {
     const trimmed = text.trim();

@@ -7,6 +7,12 @@ body {
   min-height: 100%;
 }
 
-#pedigree svg {
-  max-width: 100%;
+#pedigree_canvas {
+  overflow: auto;
+}
+
+#pedigree_canvas svg {
+  display: block;
+  max-width: none;
+  overflow: visible;
 }

@@ -1,0 +1,917 @@
+{
+  "messages": [
+    {
+      "role": "counselor",
+      "text": "안녕하세요. 가계도 작성을 위해 여쭤볼게요. 본인의 형제/자매는 몇 명이신가요? 본인은 제외하고 숫자로 알려 주세요."
+    },
+    {
+      "role": "patient",
+      "text": "1"
+    },
+    {
+      "role": "counselor",
+      "text": "본인의 성별은 어떻게 되시나요? (남 / 여)"
+    },
+    {
+      "role": "patient",
+      "text": "남"
+    },
+    {
+      "role": "counselor",
+      "text": "본인의 나이는 어떻게 되시나요?"
+    },
+    {
+      "role": "patient",
+      "text": "38"
+    },
+    {
+      "role": "counselor",
+      "text": "본인에게 자녀가 있으신가요? 있다면 몇 명인지 숫자로 알려 주세요. 없으면 0입니다."
+    },
+    {
+      "role": "patient",
+      "text": "1"
+    },
+    {
+      "role": "counselor",
+      "text": "1째 자녀의 성별과 나이를 알려 주세요. (예: 아들 24세)"
+    },
+    {
+      "role": "patient",
+      "text": "아들 3세"
+    },
+    {
+      "role": "counselor",
+      "text": "형제/자매 1번째 분의 성별과 나이를 알려 주세요. (예: 남동생 29세)"
+    },
+    {
+      "role": "patient",
+      "text": "여동생 35세"
+    },
+    {
+      "role": "counselor",
+      "text": "그 형제/자매 분은 자녀가 몇 명이신가요? 없으면 0입니다."
+    },
+    {
+      "role": "patient",
+      "text": "1"
+    },
+    {
+      "role": "counselor",
+      "text": "그 분의 1째 자녀(조카)의 성별과 나이를 알려 주세요. (예: 딸 9개월)"
+    },
+    {
+      "role": "patient",
+      "text": "딸 1"
+    },
+    {
+      "role": "counselor",
+      "text": "아버님은 올해 몇 세이시고, 건강하신가요? 질환이 있거나 돌아가셨다면 함께 알려 주세요."
+    },
+    {
+      "role": "patient",
+      "text": "67세 건강해"
+    },
+    {
+      "role": "counselor",
+      "text": "어머님은 올해 몇 세이시고, 건강하신가요? 질환이 있거나 돌아가셨다면 함께 알려 주세요."
+    },
+    {
+      "role": "patient",
+      "text": "62세 건강해"
+    },
+    {
+      "role": "counselor",
+      "text": "어머님의 형제/자매는 몇 분이신가요? 어머님은 제외하고 숫자로 알려 주세요. 외가 쪽으로 한 세대만 확인합니다."
+    },
+    {
+      "role": "patient",
+      "text": "4"
+    },
+    {
+      "role": "counselor",
+      "text": "어머님 형제/자매 1번째 분의 성별, 나이, 생존 여부, 질환을 알려 주세요."
+    },
+    {
+      "role": "patient",
+      "text": "여자, 67세, 생존, 없음"
+    },
+    {
+      "role": "counselor",
+      "text": "그 분의 자녀(사촌)가 있으면 성별과 나이를 알려 주세요. 없으면 '없음'입니다. (예: 딸 20세, 아들 14세)"
+    },
+    {
+      "role": "patient",
+      "text": "딸 43세, 아들 40세"
+    },
+    {
+      "role": "counselor",
+      "text": "어머님 형제/자매 2번째 분의 성별, 나이, 생존 여부, 질환을 알려 주세요."
+    },
+    {
+      "role": "patient",
+      "text": "여자, 64세, 생존, 없음"
+    },
+    {
+      "role": "counselor",
+      "text": "그 분의 자녀(사촌)가 있으면 성별과 나이를 알려 주세요. 없으면 '없음'입니다. (예: 딸 20세, 아들 14세)"
+    },
+    {
+      "role": "patient",
+      "text": "딸 41세, 아들 37세"
+    },
+    {
+      "role": "counselor",
+      "text": "어머님 형제/자매 3번째 분의 성별, 나이, 생존 여부, 질환을 알려 주세요."
+    },
+    {
+      "role": "patient",
+      "text": "남자, 60세, 생존, 없음"
+    },
+    {
+      "role": "counselor",
+      "text": "그 분의 자녀(사촌)가 있으면 성별과 나이를 알려 주세요. 없으면 '없음'입니다. (예: 딸 20세, 아들 14세)"
+    },
+    {
+      "role": "patient",
+      "text": "아들 28세, 딸 25세"
+    },
+    {
+      "role": "counselor",
+      "text": "어머님 형제/자매 4번째 분의 성별, 나이, 생존 여부, 질환을 알려 주세요."
+    },
+    {
+      "role": "patient",
+      "text": "남자, 58세, 생존, 없음"
+    },
+    {
+      "role": "counselor",
+      "text": "그 분의 자녀(사촌)가 있으면 성별과 나이를 알려 주세요. 없으면 '없음'입니다. (예: 딸 20세, 아들 14세)"
+    },
+    {
+      "role": "patient",
+      "text": "딸 20세, 아들 18세"
+    },
+    {
+      "role": "counselor",
+      "text": "외할아버지께서는 생존해 계신가요? 연세나 사망 원인, 질환을 알려 주세요."
+    },
+    {
+      "role": "patient",
+      "text": "사망, 간암"
+    },
+    {
+      "role": "counselor",
+      "text": "외할머니께서는 생존해 계신가요? 연세나 사망 원인, 질환을 알려 주세요."
+    },
+    {
+      "role": "patient",
+      "text": "생존, 췌장암"
+    },
+    {
+      "role": "counselor",
+      "text": "아버님의 형제/자매는 몇 분이신가요? 아버님은 제외하고 숫자로 알려 주세요. 친가 쪽으로 한 세대만 확인합니다."
+    },
+    {
+      "role": "patient",
+      "text": "4"
+    },
+    {
+      "role": "counselor",
+      "text": "아버님 형제/자매 1번째 분의 성별, 나이, 생존 여부, 질환을 알려 주세요."
+    },
+    {
+      "role": "patient",
+      "text": "남자, 77세, 사망, 혈액암"
+    },
+    {
+      "role": "counselor",
+      "text": "그 분의 자녀(사촌)가 있으면 성별과 나이를 알려 주세요. 없으면 '없음'입니다."
+    },
+    {
+      "role": "patient",
+      "text": "아들 42세, 딸 45세"
+    },
+    {
+      "role": "counselor",
+      "text": "아버님 형제/자매 2번째 분의 성별, 나이, 생존 여부, 질환을 알려 주세요."
+    },
+    {
+      "role": "patient",
+      "text": "여자, 64세, 생존, 없음"
+    },
+    {
+      "role": "counselor",
+      "text": "그 분의 자녀(사촌)가 있으면 성별과 나이를 알려 주세요. 없으면 '없음'입니다."
+    },
+    {
+      "role": "patient",
+      "text": "딸 38세, 딸 36세"
+    },
+    {
+      "role": "counselor",
+      "text": "아버님 형제/자매 3번째 분의 성별, 나이, 생존 여부, 질환을 알려 주세요."
+    },
+    {
+      "role": "patient",
+      "text": "여자, 63세, 생존, 없음"
+    },
+    {
+      "role": "counselor",
+      "text": "그 분의 자녀(사촌)가 있으면 성별과 나이를 알려 주세요. 없으면 '없음'입니다."
+    },
+    {
+      "role": "patient",
+      "text": "아들 32세"
+    },
+    {
+      "role": "counselor",
+      "text": "아버님 형제/자매 4번째 분의 성별, 나이, 생존 여부, 질환을 알려 주세요."
+    },
+    {
+      "role": "patient",
+      "text": "아들, 60세, 생존, 없음"
+    },
+    {
+      "role": "counselor",
+      "text": "그 분의 자녀(사촌)가 있으면 성별과 나이를 알려 주세요. 없으면 '없음'입니다."
+    },
+    {
+      "role": "patient",
+      "text": "없음"
+    },
+    {
+      "role": "counselor",
+      "text": "친할아버지께서는 생존해 계신가요? 연세나 사망 원인, 질환을 알려 주세요."
+    },
+    {
+      "role": "patient",
+      "text": "사망, 대장암"
+    },
+    {
+      "role": "counselor",
+      "text": "친할머니께서는 생존해 계신가요? 연세나 사망 원인, 질환을 알려 주세요."
+    },
+    {
+      "role": "patient",
+      "text": "생존, 없음"
+    },
+    {
+      "role": "counselor",
+      "text": "감사합니다. 작성 범위는 조부모부터 본인 자녀(조카)까지입니다. 오른쪽 가계도를 확인해 주세요. 추가로 남길 내용이 있으면 입력하셔도 됩니다."
+    }
+  ],
+  "flow": {
+    "interview": {
+      "siblingCount": 1,
+      "self": {
+        "children": [
+          {
+            "children": [],
+            "sex": "M",
+            "age": "3",
+            "disease": "아들 3세"
+          }
+        ],
+        "sex": "M",
+        "age": "38",
+        "childCount": 1
+      },
+      "siblings": [
+        {
+          "children": [
+            {
+              "children": [],
+              "sex": "F",
+              "age": "1",
+              "disease": "딸 1"
+            }
+          ],
+          "sex": "F",
+          "age": "35",
+          "disease": "여동생 35세",
+          "childCount": 1
+        }
+      ],
+      "father": {
+        "children": [],
+        "sex": "M",
+        "age": "67"
+      },
+      "mother": {
+        "children": [],
+        "sex": "F",
+        "age": "62"
+      },
+      "maternalSibCount": 4,
+      "paternalSibCount": 4,
+      "maternalSibs": [
+        {
+          "children": [
+            {
+              "children": [],
+              "sex": "F",
+              "age": "43",
+              "disease": "딸 43세"
+            },
+            {
+              "children": [],
+              "sex": "M",
+              "age": "40",
+              "disease": "아들 40세"
+            }
+          ],
+          "sex": "F",
+          "age": "67"
+        },
+        {
+          "children": [
+            {
+              "children": [],
+              "sex": "F",
+              "age": "41",
+              "disease": "딸 41세"
+            },
+            {
+              "children": [],
+              "sex": "M",
+              "age": "37",
+              "disease": "아들 37세"
+            }
+          ],
+          "sex": "F",
+          "age": "64"
+        },
+        {
+          "children": [
+            {
+              "children": [],
+              "sex": "M",
+              "age": "28",
+              "disease": "아들 28세"
+            },
+            {
+              "children": [],
+              "sex": "F",
+              "age": "25",
+              "disease": "딸 25세"
+            }
+          ],
+          "sex": "M",
+          "age": "60"
+        },
+        {
+          "children": [
+            {
+              "children": [],
+              "sex": "F",
+              "age": "20",
+              "disease": "딸 20세"
+            },
+            {
+              "children": [],
+              "sex": "M",
+              "age": "18",
+              "disease": "아들 18세"
+            }
+          ],
+          "sex": "M",
+          "age": "58"
+        }
+      ],
+      "paternalSibs": [
+        {
+          "children": [
+            {
+              "children": [],
+              "sex": "M",
+              "age": "42",
+              "disease": "아들 42세"
+            },
+            {
+              "children": [],
+              "sex": "F",
+              "age": "45",
+              "disease": "딸 45세"
+            }
+          ],
+          "sex": "M",
+          "age": "77",
+          "deceased": true,
+          "disease": "남자, 77세, , 혈액암"
+        },
+        {
+          "children": [
+            {
+              "children": [],
+              "sex": "F",
+              "age": "38",
+              "disease": "딸 38세"
+            },
+            {
+              "children": [],
+              "sex": "F",
+              "age": "36",
+              "disease": "딸 36세"
+            }
+          ],
+          "sex": "F",
+          "age": "64"
+        },
+        {
+          "children": [
+            {
+              "children": [],
+              "sex": "M",
+              "age": "32",
+              "disease": "아들 32세"
+            }
+          ],
+          "sex": "F",
+          "age": "63"
+        },
+        {
+          "children": [],
+          "sex": "M",
+          "age": "60"
+        }
+      ],
+      "maternalGf": {
+        "children": [],
+        "sex": "M",
+        "deceased": true,
+        "disease": ", 간암"
+      },
+      "maternalGm": {
+        "children": [],
+        "sex": "F",
+        "disease": ", 췌장암"
+      },
+      "paternalGf": {
+        "children": [],
+        "sex": "M",
+        "deceased": true,
+        "disease": ", 대장암"
+      },
+      "paternalGm": {
+        "children": [],
+        "sex": "F"
+      }
+    },
+    "step": {
+      "id": "done"
+    }
+  },
+  "sibling_count": 1,
+  "dataset": [
+    {
+      "name": "pgf",
+      "display_name": "친조부",
+      "sex": "M",
+      "top_level": true,
+      "status": 1,
+      "diseases": [
+        {
+          "type": "stomach_cancer",
+          "colour": "#4DA6FF"
+        }
+      ],
+      "stomach_cancer": true
+    },
+    {
+      "name": "pgm",
+      "display_name": "친조모",
+      "sex": "F",
+      "top_level": true
+    },
+    {
+      "name": "mgf",
+      "display_name": "외조부",
+      "sex": "M",
+      "top_level": true,
+      "status": 1,
+      "diseases": [
+        {
+          "type": "stomach_cancer",
+          "colour": "#4DA6FF"
+        }
+      ],
+      "stomach_cancer": true
+    },
+    {
+      "name": "mgm",
+      "display_name": "외조모",
+      "sex": "F",
+      "top_level": true,
+      "diseases": [
+        {
+          "type": "stomach_cancer",
+          "colour": "#4DA6FF"
+        }
+      ],
+      "stomach_cancer": true
+    },
+    {
+      "name": "psib1",
+      "display_name": "삼촌1",
+      "sex": "M",
+      "father": "pgf",
+      "mother": "pgm",
+      "status": 1,
+      "age": 77,
+      "diseases": [
+        {
+          "type": "stomach_cancer",
+          "colour": "#4DA6FF"
+        }
+      ],
+      "stomach_cancer": true
+    },
+    {
+      "name": "psib1_ch1",
+      "display_name": "사촌1",
+      "sex": "M",
+      "father": "psib1",
+      "mother": "psib1_partner",
+      "age": 42,
+      "diseases": [
+        {
+          "type": "stomach_cancer",
+          "colour": "#4DA6FF"
+        }
+      ],
+      "stomach_cancer": true
+    },
+    {
+      "name": "psib1_ch2",
+      "display_name": "사촌2",
+      "sex": "F",
+      "father": "psib1",
+      "mother": "psib1_partner",
+      "age": 45,
+      "diseases": [
+        {
+          "type": "stomach_cancer",
+          "colour": "#4DA6FF"
+        }
+      ],
+      "stomach_cancer": true
+    },
+    {
+      "name": "psib1_partner",
+      "sex": "F",
+      "noparents": true,
+      "mother": "pgm",
+      "father": "pgf"
+    },
+    {
+      "name": "psib2_partner",
+      "sex": "M",
+      "noparents": true,
+      "mother": "pgm",
+      "father": "pgf"
+    },
+    {
+      "name": "psib2",
+      "display_name": "고모2",
+      "sex": "F",
+      "father": "pgf",
+      "mother": "pgm",
+      "age": 64
+    },
+    {
+      "name": "psib2_ch1",
+      "display_name": "사촌1",
+      "sex": "F",
+      "father": "psib2_partner",
+      "mother": "psib2",
+      "age": 38,
+      "diseases": [
+        {
+          "type": "stomach_cancer",
+          "colour": "#4DA6FF"
+        }
+      ],
+      "stomach_cancer": true
+    },
+    {
+      "name": "psib2_ch2",
+      "display_name": "사촌2",
+      "sex": "F",
+      "father": "psib2_partner",
+      "mother": "psib2",
+      "age": 36,
+      "diseases": [
+        {
+          "type": "stomach_cancer",
+          "colour": "#4DA6FF"
+        }
+      ],
+      "stomach_cancer": true
+    },
+    {
+      "name": "psib3_partner",
+      "sex": "M",
+      "noparents": true,
+      "mother": "pgm",
+      "father": "pgf"
+    },
+    {
+      "name": "psib3",
+      "display_name": "고모3",
+      "sex": "F",
+      "father": "pgf",
+      "mother": "pgm",
+      "age": 63
+    },
+    {
+      "name": "psib3_ch1",
+      "display_name": "사촌1",
+      "sex": "M",
+      "father": "psib3_partner",
+      "mother": "psib3",
+      "age": 32,
+      "diseases": [
+        {
+          "type": "stomach_cancer",
+          "colour": "#4DA6FF"
+        }
+      ],
+      "stomach_cancer": true
+    },
+    {
+      "name": "psib4",
+      "display_name": "삼촌4",
+      "sex": "M",
+      "father": "pgf",
+      "mother": "pgm",
+      "age": 60
+    },
+    {
+      "name": "father",
+      "display_name": "아버지",
+      "sex": "M",
+      "father": "pgf",
+      "mother": "pgm",
+      "age": 67
+    },
+    {
+      "name": "mother",
+      "display_name": "어머니",
+      "sex": "F",
+      "father": "mgf",
+      "mother": "mgm",
+      "age": 62
+    },
+    {
+      "name": "msib1_partner",
+      "sex": "M",
+      "noparents": true,
+      "mother": "mgm",
+      "father": "mgf"
+    },
+    {
+      "name": "msib1",
+      "display_name": "이모1",
+      "sex": "F",
+      "father": "mgf",
+      "mother": "mgm",
+      "age": 67
+    },
+    {
+      "name": "msib1_ch1",
+      "display_name": "사촌1",
+      "sex": "F",
+      "father": "msib1_partner",
+      "mother": "msib1",
+      "age": 43,
+      "diseases": [
+        {
+          "type": "stomach_cancer",
+          "colour": "#4DA6FF"
+        }
+      ],
+      "stomach_cancer": true
+    },
+    {
+      "name": "msib1_ch2",
+      "display_name": "사촌2",
+      "sex": "M",
+      "father": "msib1_partner",
+      "mother": "msib1",
+      "age": 40,
+      "diseases": [
+        {
+          "type": "stomach_cancer",
+          "colour": "#4DA6FF"
+        }
+      ],
+      "stomach_cancer": true
+    },
+    {
+      "name": "msib2_partner",
+      "sex": "M",
+      "noparents": true,
+      "mother": "mgm",
+      "father": "mgf"
+    },
+    {
+      "name": "msib2",
+      "display_name": "이모2",
+      "sex": "F",
+      "father": "mgf",
+      "mother": "mgm",
+      "age": 64
+    },
+    {
+      "name": "msib2_ch1",
+      "display_name": "사촌1",
+      "sex": "F",
+      "father": "msib2_partner",
+      "mother": "msib2",
+      "age": 41,
+      "diseases": [
+        {
+          "type": "stomach_cancer",
+          "colour": "#4DA6FF"
+        }
+      ],
+      "stomach_cancer": true
+    },
+    {
+      "name": "msib2_ch2",
+      "display_name": "사촌2",
+      "sex": "M",
+      "father": "msib2_partner",
+      "mother": "msib2",
+      "age": 37,
+      "diseases": [
+        {
+          "type": "stomach_cancer",
+          "colour": "#4DA6FF"
+        }
+      ],
+      "stomach_cancer": true
+    },
+    {
+      "name": "msib3",
+      "display_name": "외삼촌3",
+      "sex": "M",
+      "father": "mgf",
+      "mother": "mgm",
+      "age": 60
+    },
+    {
+      "name": "msib3_ch1",
+      "display_name": "사촌1",
+      "sex": "M",
+      "father": "msib3",
+      "mother": "msib3_partner",
+      "age": 28,
+      "diseases": [
+        {
+          "type": "stomach_cancer",
+          "colour": "#4DA6FF"
+        }
+      ],
+      "stomach_cancer": true
+    },
+    {
+      "name": "msib3_ch2",
+      "display_name": "사촌2",
+      "sex": "F",
+      "father": "msib3",
+      "mother": "msib3_partner",
+      "age": 25,
+      "diseases": [
+        {
+          "type": "stomach_cancer",
+          "colour": "#4DA6FF"
+        }
+      ],
+      "stomach_cancer": true
+    },
+    {
+      "name": "msib3_partner",
+      "sex": "F",
+      "noparents": true,
+      "mother": "mgm",
+      "father": "mgf"
+    },
+    {
+      "name": "msib4",
+      "display_name": "외삼촌4",
+      "sex": "M",
+      "father": "mgf",
+      "mother": "mgm",
+      "age": 58
+    },
+    {
+      "name": "msib4_ch1",
+      "display_name": "사촌1",
+      "sex": "F",
+      "father": "msib4",
+      "mother": "msib4_partner",
+      "age": 20,
+      "diseases": [
+        {
+          "type": "stomach_cancer",
+          "colour": "#4DA6FF"
+        }
+      ],
+      "stomach_cancer": true
+    },
+    {
+      "name": "msib4_ch2",
+      "display_name": "사촌2",
+      "sex": "M",
+      "father": "msib4",
+      "mother": "msib4_partner",
+      "age": 18,
+      "diseases": [
+        {
+          "type": "stomach_cancer",
+          "colour": "#4DA6FF"
+        }
+      ],
+      "stomach_cancer": true
+    },
+    {
+      "name": "msib4_partner",
+      "sex": "F",
+      "noparents": true,
+      "mother": "mgm",
+      "father": "mgf"
+    },
+    {
+      "name": "proband",
+      "display_name": "본인",
+      "sex": "M",
+      "father": "father",
+      "mother": "mother",
+      "proband": true,
+      "age": 38
+    },
+    {
+      "name": "proband_ch1",
+      "display_name": "자녀1",
+      "sex": "M",
+      "father": "proband",
+      "mother": "proband_partner",
+      "age": 3,
+      "diseases": [
+        {
+          "type": "stomach_cancer",
+          "colour": "#4DA6FF"
+        }
+      ],
+      "stomach_cancer": true
+    },
+    {
+      "name": "proband_partner",
+      "sex": "F",
+      "noparents": true,
+      "mother": "mother",
+      "father": "father"
+    },
+    {
+      "name": "sib1_partner",
+      "sex": "M",
+      "noparents": true,
+      "mother": "mother",
+      "father": "father"
+    },
+    {
+      "name": "sib1",
+      "display_name": "형제1",
+      "sex": "F",
+      "father": "father",
+      "mother": "mother",
+      "age": 35,
+      "diseases": [
+        {
+          "type": "breast_cancer",
+          "colour": "#FF4D4D"
+        }
+      ],
+      "breast_cancer": true
+    },
+    {
+      "name": "sib1_ch1",
+      "display_name": "조카1",
+      "sex": "F",
+      "father": "sib1_partner",
+      "mother": "sib1",
+      "age": 1,
+      "diseases": [
+        {
+          "type": "stomach_cancer",
+          "colour": "#4DA6FF"
+        }
+      ],
+      "stomach_cancer": true
+    }
+  ],
+  "id": "20261216-233735-061210",
+  "saved_at": "2026-12-16T23:37:35"
+}

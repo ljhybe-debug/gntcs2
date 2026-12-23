@@ -12,6 +12,38 @@ import type { Interview } from "@/lib/counselingFlow";
 interface SavedSession {
   id: string;
   saved_at?: string;
+  title?: string;
+}
+
+function formatSavedAt(value?: string) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleString("ko-KR", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true
+  });
+}
+
+function sessionLabel(session: SavedSession) {
+  const when = formatSavedAt(session.saved_at) || session.id;
+  return session.title ? `${session.title} · ${when}` : when;
+}
+
+function SessionOption({ session, fallback }: { session?: SavedSession; fallback: string }) {
+  const when = session ? formatSavedAt(session.saved_at) || session.id : fallback;
+  return (
+    <span className="flex min-w-0 flex-col items-start">
+      {session?.title ? (
+        <span className="truncate text-base font-bold text-slate-800">{session.title}</span>
+      ) : null}
+      <span className="text-[11px] font-normal leading-4 text-slate-500">{when}</span>
+    </span>
+  );
 }
 
 export default function Home() {
@@ -23,13 +55,20 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null);
   const [sessions, setSessions] = useState<SavedSession[]>([]);
   const [selectedSession, setSelectedSession] = useState("");
+  const [sessionMenuOpen, setSessionMenuOpen] = useState(false);
   const [restored, setRestored] = useState<ChatSnapshot | null>(null);
   const [saveNote, setSaveNote] = useState<string | null>(null);
+  const [saveTitle, setSaveTitle] = useState("");
+  const [titleInvalid, setTitleInvalid] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [chatResetToken, setChatResetToken] = useState(0);
   const [panelWidth, setPanelWidth] = useState(720);
   const requestId = useRef(0);
   const resizeDrag = useRef<{ startX: number; startWidth: number } | null>(null);
   const snapRef = useRef<ChatSnapshot | null>(null);
+  const titleInputRef = useRef<HTMLInputElement | null>(null);
+  const sessionMenuRef = useRef<HTMLDivElement | null>(null);
   const rememberSnapshot = useCallback((snapshot: ChatSnapshot) => {
     snapRef.current = snapshot;
   }, []);
@@ -47,6 +86,24 @@ export default function Home() {
   useEffect(() => {
     void refreshSessions();
   }, [refreshSessions]);
+
+  useEffect(() => {
+    if (!sessionMenuOpen) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (!sessionMenuRef.current?.contains(event.target as Node)) {
+        setSessionMenuOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSessionMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [sessionMenuOpen]);
 
   const generatePedigree = async (
     nextMessages: ChatMessage[],
@@ -101,6 +158,14 @@ export default function Home() {
       setError("저장할 답변이 없습니다.");
       return;
     }
+    const title = saveTitle.trim();
+    if (!title) {
+      setTitleInvalid(true);
+      setError("저장 제목을 입력해 주세요.");
+      titleInputRef.current?.focus();
+      return;
+    }
+    setTitleInvalid(false);
     setSaving(true);
     setError(null);
     try {
@@ -111,12 +176,13 @@ export default function Home() {
           messages: snap.messages,
           flow: snap.flow,
           sibling_count: snap.flow.interview.siblingCount,
-          dataset
+          dataset,
+          title
         })
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || "저장에 실패했습니다.");
-      setSaveNote(`${data.saved_at}에 저장했습니다.`);
+      setSaveNote(`${data.title} 저장본을 ${formatSavedAt(data.saved_at)}에 저장했습니다.`);
       setSelectedSession(data.id);
       await refreshSessions();
     } catch (err) {
@@ -142,9 +208,42 @@ export default function Home() {
       setSiblingCount(data.sibling_count || data.flow?.interview?.siblingCount || 0);
       setInterview(data.flow?.interview || null);
       setDataset(Array.isArray(data.dataset) ? data.dataset : []);
-      setSaveNote(`${data.saved_at} 저장본을 불러왔습니다.`);
+      setSaveTitle(data.title || "");
+      setTitleInvalid(false);
+      setSaveNote(`${data.title || formatSavedAt(data.saved_at)} 저장본을 불러왔습니다.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "불러오기에 실패했습니다.");
+    }
+  };
+
+  const deleteProgress = async () => {
+    if (!selectedSession) {
+      setError("삭제할 저장본을 선택해 주세요.");
+      return;
+    }
+    const selected = sessions.find((session) => session.id === selectedSession);
+    const label = selected ? sessionLabel(selected) : selectedSession;
+    if (!window.confirm(`${label} 저장본을 삭제할까요?`)) return;
+    setDeleting(true);
+    setError(null);
+    try {
+      const res = await fetch(`http://127.0.0.1:8000/api/session/${selectedSession}`, {
+        method: "DELETE"
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "삭제에 실패했습니다.");
+      setSelectedSession("");
+      setSessionMenuOpen(false);
+      setSaveTitle("");
+      setTitleInvalid(false);
+      setRestored(null);
+      setChatResetToken((token) => token + 1);
+      setSaveNote(`${label} 저장본을 삭제했습니다.`);
+      await refreshSessions();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "삭제에 실패했습니다.");
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -177,6 +276,7 @@ export default function Home() {
           <DialogueChat
             onSnapshot={rememberSnapshot}
             restored={restored}
+            resetToken={chatResetToken}
             onSiblingCount={setSiblingCount}
             onMessagesChange={setMessages}
             onPatientAnswer={({ messages: nextMessages, siblingCount: count, interview: nextInterview }) => {
@@ -191,12 +291,39 @@ export default function Home() {
               setSiblingCount(0);
               setInterview(null);
               setDataset([]);
+              setSaveTitle("");
+              setTitleInvalid(false);
               setError(null);
               setLoading(false);
             }}
           />
 
           <div className="space-y-2 border-t border-slate-100 pt-4">
+            <label className="block">
+              <span className={`mb-1 block text-sm font-semibold ${titleInvalid ? "text-red-600" : "text-slate-700"}`}>
+                저장 제목
+              </span>
+              <input
+                ref={titleInputRef}
+                type="text"
+                maxLength={80}
+                value={saveTitle}
+                onChange={(e) => {
+                  setSaveTitle(e.target.value);
+                  if (e.target.value.trim()) {
+                    setTitleInvalid(false);
+                    setError((prev) => (prev === "저장 제목을 입력해 주세요." ? null : prev));
+                  }
+                }}
+                placeholder="예: 김OO 가족력 문진"
+                aria-invalid={titleInvalid}
+                className={`w-full rounded-lg border p-2 text-sm outline-none ${
+                  titleInvalid
+                    ? "border-red-500 ring-2 ring-red-200 focus:border-red-500 focus:ring-red-200"
+                    : "border-slate-300 focus:border-slate-400"
+                }`}
+              />
+            </label>
             <div className="flex gap-2">
               <button
                 type="button"
@@ -214,38 +341,72 @@ export default function Home() {
               >
                 불러오기
               </button>
+              <button
+                type="button"
+                onClick={() => void deleteProgress()}
+                disabled={!selectedSession || deleting}
+                className="flex-1 rounded-lg border border-red-200 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:border-slate-200 disabled:text-slate-300"
+              >
+                {deleting ? "삭제 중..." : "삭제"}
+              </button>
             </div>
-            <select
-              value={selectedSession}
-              onChange={(e) => setSelectedSession(e.target.value)}
-              className="w-full rounded-lg border p-2 text-sm"
-            >
-              <option value="">저장된 문진 선택</option>
-              {sessions.map((session) => (
-                <option key={session.id} value={session.id}>
-                  {session.saved_at || session.id}
-                </option>
-              ))}
-            </select>
+            <div ref={sessionMenuRef} className="relative">
+              <button
+                type="button"
+                aria-haspopup="listbox"
+                aria-expanded={sessionMenuOpen}
+                onClick={() => setSessionMenuOpen((open) => !open)}
+                className="flex w-full items-center justify-between rounded-lg border border-slate-300 bg-white px-3 py-2 text-left"
+              >
+                {selectedSession ? (
+                  <SessionOption
+                    session={sessions.find((session) => session.id === selectedSession)}
+                    fallback={selectedSession}
+                  />
+                ) : (
+                  <span className="text-sm font-normal text-slate-500">저장된 문진 선택</span>
+                )}
+                <span className="ml-2 text-xs text-slate-400" aria-hidden="true">
+                  ▾
+                </span>
+              </button>
+              {sessionMenuOpen ? (
+                <div
+                  role="listbox"
+                  aria-label="저장된 문진 선택"
+                  className="absolute z-20 mt-1 max-h-48 w-full overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-md"
+                >
+                  {sessions.length === 0 ? (
+                    <p className="px-3 py-2 text-sm text-slate-400">저장된 문진이 없습니다.</p>
+                  ) : (
+                    sessions.map((session) => {
+                      const selected = session.id === selectedSession;
+                      return (
+                        <button
+                          key={session.id}
+                          type="button"
+                          role="option"
+                          aria-selected={selected}
+                          onClick={() => {
+                            setSelectedSession(session.id);
+                            setSessionMenuOpen(false);
+                          }}
+                          className={`flex w-full flex-col items-start px-3 py-2 text-left ${
+                            selected ? "bg-slate-100" : "hover:bg-slate-50"
+                          }`}
+                        >
+                          <SessionOption session={session} fallback={session.id} />
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+              ) : null}
+            </div>
             {saveNote ? <p className="text-xs text-slate-500">{saveNote}</p> : null}
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-3 border-t border-slate-100 pt-4">
-            <label className="block">
-              <span className="mb-1 block text-sm font-semibold text-slate-700">
-                형제자매 수
-              </span>
-              <input
-                type="number"
-                min="0"
-                className="w-full rounded-lg border p-2 text-sm"
-                value={siblingCount}
-                onChange={(e) => setSiblingCount(Number(e.target.value))}
-              />
-              <span className="mt-1 block text-xs text-slate-400">
-                첫 질문에 답하면 가계도가 바로 그려지고, 문진이 진행될수록 범위가 채워집니다.
-              </span>
-            </label>
             <button
               type="submit"
               disabled={loading}

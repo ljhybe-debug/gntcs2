@@ -1,0 +1,93 @@
+{
+  "messages": [
+    {
+      "role": "counselor",
+      "text": "안녕하세요. 가계도 작성을 위해 여쭤볼게요. 본인의 형제/자매는 몇 명이신가요? 본인은 제외하고 숫자로 알려 주세요."
+    },
+    {
+      "role": "patient",
+      "text": "1"
+    },
+    {
+      "role": "counselor",
+      "text": "본인의 성별은 어떻게 되시나요? (남 / 여)"
+    }
+  ],
+  "flow": {
+    "interview": {
+      "siblingCount": 1,
+      "self": {
+        "children": []
+      },
+      "siblings": [
+        {
+          "children": []
+        }
+      ],
+      "father": {
+        "children": [],
+        "sex": "M"
+      },
+      "mother": {
+        "children": [],
+        "sex": "F"
+      },
+      "maternalSibCount": 0,
+      "paternalSibCount": 0,
+      "maternalSibs": [],
+      "paternalSibs": [],
+      "maternalGf": {
+        "children": [],
+        "sex": "M"
+      },
+      "maternalGm": {
+        "children": [],
+        "sex": "F"
+      },
+      "paternalGf": {
+        "children": [],
+        "sex": "M"
+      },
+      "paternalGm": {
+        "children": [],
+        "sex": "F"
+      }
+    },
+    "step": {
+      "id": "self_sex"
+    }
+  },
+  "sibling_count": 1,
+  "dataset": [
+    {
+      "name": "father",
+      "display_name": "아버지",
+      "sex": "M",
+      "top_level": true
+    },
+    {
+      "name": "mother",
+      "display_name": "어머니",
+      "sex": "F",
+      "top_level": true
+    },
+    {
+      "name": "proband",
+      "display_name": "본인",
+      "sex": "F",
+      "father": "father",
+      "mother": "mother",
+      "proband": true
+    },
+    {
+      "name": "sib1",
+      "display_name": "형제1",
+      "sex": "M",
+      "father": "father",
+      "mother": "mother"
+    }
+  ],
+  "title": "test",
+  "id": "20261224-003412-541016",
+  "saved_at": "2026-12-24T00:34:12"
+}

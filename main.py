@@ -31,6 +31,7 @@ class SessionSave(BaseModel):
     flow: dict
     sibling_count: int = 0
     dataset: list = []
+    title: str = ""
 
 @app.get("/")
 def read_root():
@@ -61,18 +62,33 @@ def _session_path(session_id: str) -> Path:
         name = f"{name}.json"
     return SESSIONS_DIR / name
 
+def _clean_title(title: str) -> str:
+    cleaned = " ".join((title or "").split())
+    if not cleaned:
+        raise HTTPException(status_code=400, detail="저장 제목을 입력해 주세요.")
+    if len(cleaned) > 80:
+        raise HTTPException(status_code=400, detail="저장 제목은 80자까지 입력할 수 있습니다.")
+    return cleaned
+
 @app.post("/api/session")
 def save_session(body: SessionSave):
+    title = _clean_title(body.title)
     SESSIONS_DIR.mkdir(exist_ok=True)
     session_id = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
     payload = body.model_dump()
+    payload["title"] = title
     payload["id"] = session_id
     payload["saved_at"] = datetime.now().isoformat(timespec="seconds")
     (SESSIONS_DIR / f"{session_id}.json").write_text(
         json.dumps(payload, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
-    return {"status": "success", "id": session_id, "saved_at": payload["saved_at"]}
+    return {
+        "status": "success",
+        "id": session_id,
+        "saved_at": payload["saved_at"],
+        "title": title,
+    }
 
 @app.get("/api/session")
 def list_sessions():
@@ -84,7 +100,11 @@ def list_sessions():
             data = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             continue
-        sessions.append({"id": data.get("id", path.stem), "saved_at": data.get("saved_at")})
+        sessions.append({
+            "id": data.get("id", path.stem),
+            "saved_at": data.get("saved_at"),
+            "title": data.get("title") or "",
+        })
     return {"status": "success", "sessions": sessions[:20]}
 
 @app.get("/api/session/{session_id}")
@@ -93,3 +113,11 @@ def load_session(session_id: str):
     if not path.exists():
         raise HTTPException(status_code=404, detail="saved session not found")
     return json.loads(path.read_text(encoding="utf-8"))
+
+@app.delete("/api/session/{session_id}")
+def delete_session(session_id: str):
+    path = _session_path(session_id if session_id.endswith(".json") else f"{session_id}.json")
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="saved session not found")
+    path.unlink()
+    return {"status": "success", "id": path.stem}

@@ -33,6 +33,7 @@ interface DialogueChatProps {
   onMessagesChange?: (messages: ChatMessage[]) => void;
   onSnapshot?: (snapshot: ChatSnapshot) => void;
   restored?: ChatSnapshot | null;
+  resetToken?: number;
   onPatientAnswer?: (payload: {
     messages: ChatMessage[];
     siblingCount: number;
@@ -46,6 +47,7 @@ export default function DialogueChat({
   onMessagesChange,
   onSnapshot,
   restored,
+  resetToken = 0,
   onPatientAnswer,
   onReset
 }: DialogueChatProps) {
@@ -125,6 +127,13 @@ export default function DialogueChat({
     onReset?.();
     setDraft("");
   }
+
+  useEffect(() => {
+    if (!resetToken) return;
+    resetChat();
+    // Reset only when the parent asks, such as after a saved interview is deleted.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resetToken]);
 
   return (
     <div className="flex h-full min-h-[28rem] flex-col">

@@ -236,6 +236,18 @@ export function answerSpec(step: Step): AnswerSpec {
   }
 }
 
+export const STAGES = ["본인·자녀", "형제자매", "부모님", "외가", "친가"];
+
+/** Index into STAGES; STAGES.length once the interview is finished. */
+export function stageIndex(step: Step): number {
+  if (step.id === "done") return STAGES.length;
+  if (step.id.startsWith("paternal")) return 4;
+  if (step.id.startsWith("maternal")) return 3;
+  if (step.id === "father_info" || step.id === "mother_info") return 2;
+  if (step.id.startsWith("sib") && step.id !== "sibling_count") return 1;
+  return 0;
+}
+
 export interface StructuredAnswer {
   person?: Omit<PersonInfo, "children">;
   children?: PersonInfo[];

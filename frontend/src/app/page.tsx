@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, PointerEvent as ReactPointerEvent, useCallback, useEffect, useRef, useState } from "react";
+import { CSSProperties, FormEvent, PointerEvent as ReactPointerEvent, useCallback, useEffect, useRef, useState } from "react";
 import PedigreeCanvas from "@/components/PedigreeCanvas";
 import DialogueChat, {
   ChatMessage,
@@ -39,12 +39,19 @@ function SessionOption({ session, fallback }: { session?: SavedSession; fallback
   return (
     <span className="flex min-w-0 flex-col items-start">
       {session?.title ? (
-        <span className="truncate text-base font-bold text-slate-800">{session.title}</span>
+        <span className="max-w-full truncate text-[1.05rem] font-bold leading-snug text-[#1c2430]">{session.title}</span>
       ) : null}
-      <span className="text-[11px] font-normal leading-4 text-slate-500">{when}</span>
+      <span className="text-[0.8rem] font-normal leading-snug text-[#5b6675]">{when}</span>
     </span>
   );
 }
+
+const FONT_SIZES = [
+  { px: 18, label: "보통" },
+  { px: 20, label: "크게" },
+  { px: 22, label: "아주 크게" }
+];
+const FONT_SIZE_KEY = "gntcs-font-size";
 
 export default function Home() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -63,7 +70,11 @@ export default function Home() {
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [chatResetToken, setChatResetToken] = useState(0);
-  const [panelWidth, setPanelWidth] = useState(720);
+  const [chartError, setChartError] = useState<string | null>(null);
+  const deletedNote = useRef<string | null>(null);
+  const [panelWidth, setPanelWidth] = useState<number | null>(null);
+  const [fontSize, setFontSize] = useState(FONT_SIZES[0].px);
+  const panelRef = useRef<HTMLElement | null>(null);
   const requestId = useRef(0);
   const resizeDrag = useRef<{ startX: number; startWidth: number } | null>(null);
   const snapRef = useRef<ChatSnapshot | null>(null);
@@ -86,6 +97,20 @@ export default function Home() {
   useEffect(() => {
     void refreshSessions();
   }, [refreshSessions]);
+
+  useEffect(() => {
+    const saved = Number(window.localStorage.getItem(FONT_SIZE_KEY));
+    if (FONT_SIZES.some((option) => option.px === saved)) setFontSize(saved);
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.style.fontSize = `${fontSize}px`;
+  }, [fontSize]);
+
+  const changeFontSize = (px: number) => {
+    setFontSize(px);
+    window.localStorage.setItem(FONT_SIZE_KEY, String(px));
+  };
 
   useEffect(() => {
     if (!sessionMenuOpen) return;
@@ -113,13 +138,14 @@ export default function Home() {
     const hasPatientReply = nextMessages.some((m) => m.role === "patient");
     const dialogue = buildDialogueTranscript(nextMessages);
     if (!hasPatientReply) {
-      setError("상담 질문에 한 가지 이상 답해 주세요.");
+      setChartError("문진 질문에 한 가지 이상 답해 주세요.");
       return;
     }
 
     const id = ++requestId.current;
     setLoading(true);
     setError(null);
+    setChartError(null);
 
     try {
       const res = await fetch("http://127.0.0.1:8000/api/pedigree", {
@@ -136,12 +162,12 @@ export default function Home() {
       if (data.status === "success") {
         setDataset(data.dataset);
       } else {
-        setError(data.detail || "가계도 생성에 실패했습니다.");
+        setChartError(data.detail || "가계도를 그리지 못했습니다. 다시 시도해 주세요.");
       }
     } catch (err) {
       if (id !== requestId.current) return;
       console.error("API Error:", err);
-      setError("백엔드에 연결하지 못했습니다. FastAPI 서버를 확인해 주세요.");
+      setChartError("서버에 연결하지 못해 가계도를 그리지 못했습니다. 잠시 후 ‘가계도 다시 그리기’를 눌러 주세요.");
     } finally {
       if (id === requestId.current) setLoading(false);
     }
@@ -186,7 +212,7 @@ export default function Home() {
       setSelectedSession(data.id);
       await refreshSessions();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "저장에 실패했습니다.");
+      setError(err instanceof Error && !(err instanceof TypeError) ? err.message : "서버에 연결하지 못해 저장하지 못했습니다.");
     } finally {
       setSaving(false);
     }
@@ -198,6 +224,7 @@ export default function Home() {
       return;
     }
     setError(null);
+    setChartError(null);
     try {
       const res = await fetch(`http://127.0.0.1:8000/api/session/${selectedSession}`);
       const data = await res.json();
@@ -212,7 +239,7 @@ export default function Home() {
       setTitleInvalid(false);
       setSaveNote(`${data.title || formatSavedAt(data.saved_at)} 저장본을 불러왔습니다.`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "불러오기에 실패했습니다.");
+      setError(err instanceof Error && !(err instanceof TypeError) ? err.message : "서버에 연결하지 못해 불러오지 못했습니다.");
     }
   };
 
@@ -238,17 +265,19 @@ export default function Home() {
       setTitleInvalid(false);
       setRestored(null);
       setChatResetToken((token) => token + 1);
-      setSaveNote(`${label} 저장본을 삭제했습니다.`);
+      // Shown after the chat reset that follows a deletion.
+      deletedNote.current = `${label} 저장본을 삭제했습니다.`;
       await refreshSessions();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "삭제에 실패했습니다.");
+      setError(err instanceof Error && !(err instanceof TypeError) ? err.message : "서버에 연결하지 못해 삭제하지 못했습니다.");
     } finally {
       setDeleting(false);
     }
   };
 
   const onResizeDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    resizeDrag.current = { startX: event.clientX, startWidth: panelWidth };
+    const startWidth = panelRef.current?.getBoundingClientRect().width || panelWidth || 720;
+    resizeDrag.current = { startX: event.clientX, startWidth };
     event.currentTarget.setPointerCapture(event.pointerId);
   };
 
@@ -266,13 +295,48 @@ export default function Home() {
   };
 
   return (
-    <main className="min-h-screen bg-slate-100 p-8">
-      <div
-        className="mx-auto grid w-full grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(22rem,1fr)_auto]"
-        style={{ maxWidth: panelWidth + 560 }}
-      >
-        <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="text-xl font-bold text-slate-800">1. 문진 대화</h2>
+    <div className="min-h-screen">
+      <header className="border-b-4 border-[#1d4f91] bg-white">
+        <div className="mx-auto flex max-w-[1800px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <div>
+            <h1 className="text-2xl font-bold text-[#163d72]">가족력 가계도 문진</h1>
+            <p className="text-[#4a5565]">질문에 차례로 답하시면 우리 가족 가계도가 자동으로 그려집니다.</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <a
+              href="#save-section"
+              onClick={(e) => {
+                e.preventDefault();
+                document.getElementById("save-section")?.scrollIntoView({ behavior: "smooth" });
+              }}
+              className="btn-neutral btn-sm"
+            >
+              저장·불러오기
+            </a>
+            <div className="flex items-center gap-3" role="group" aria-label="글자 크기">
+              <span className="font-bold">글자 크기</span>
+              <div className="flex rounded-xl border-2 border-[#1d4f91]">
+                {FONT_SIZES.map((option) => (
+                  <button
+                    key={option.px}
+                    type="button"
+                    aria-pressed={fontSize === option.px}
+                    onClick={() => changeFontSize(option.px)}
+                    className={`min-h-[2.6rem] px-3.5 font-bold first:rounded-l-[0.6rem] last:rounded-r-[0.6rem] ${
+                      fontSize === option.px ? "bg-[#1d4f91] text-white" : "bg-white text-[#1d4f91] hover:bg-[#eaf1fa]"
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main className="app-layout mx-auto w-full max-w-[1800px] p-4 sm:px-6">
+        <section className="card app-chat min-w-0">
           <DialogueChat
             onSnapshot={rememberSnapshot}
             restored={restored}
@@ -297,10 +361,13 @@ export default function Home() {
               setInterview(null);
               setDataset([]);
               setError(null);
+              setChartError(null);
               setLoading(false);
             }}
             onReset={() => {
               requestId.current += 1;
+              setSaveNote(deletedNote.current);
+              deletedNote.current = null;
               setMessages([]);
               setSiblingCount(0);
               setInterview(null);
@@ -308,16 +375,32 @@ export default function Home() {
               setSaveTitle("");
               setTitleInvalid(false);
               setError(null);
+              setChartError(null);
               setLoading(false);
             }}
           />
+        </section>
 
-          <div className="space-y-2 border-t border-slate-100 pt-4">
-            <label className="block">
-              <span className={`mb-1 block text-sm font-semibold ${titleInvalid ? "text-red-600" : "text-slate-700"}`}>
-                저장 제목
-              </span>
+        <section id="save-section" className="card app-save min-w-0 scroll-mt-4 space-y-5">
+          <h2 className="text-xl font-bold">저장하고 불러오기</h2>
+
+          {error ? (
+            <p className="rounded-xl border-2 border-[#b42318] bg-[#fdecea] px-4 py-3 font-bold text-[#b42318]" role="alert">
+              {error}
+            </p>
+          ) : saveNote ? (
+            <p className="rounded-xl border-2 border-[#1f7a4d] bg-[#e8f5ee] px-4 py-3 font-bold text-[#17603c]" role="status">
+              {saveNote}
+            </p>
+          ) : null}
+
+          <div>
+            <label htmlFor="save-title" className={`field-label ${titleInvalid ? "!text-[#b42318]" : ""}`}>
+              저장 제목
+            </label>
+            <div className="flex flex-wrap gap-3">
               <input
+                id="save-title"
                 ref={titleInputRef}
                 type="text"
                 maxLength={80}
@@ -331,144 +414,137 @@ export default function Home() {
                 }}
                 placeholder="예: 김OO 가족력 문진"
                 aria-invalid={titleInvalid}
-                className={`w-full rounded-lg border p-2 text-sm outline-none ${
-                  titleInvalid
-                    ? "border-red-500 ring-2 ring-red-200 focus:border-red-500 focus:ring-red-200"
-                    : "border-slate-300 focus:border-slate-400"
+                className={`field min-w-[12rem] flex-1 ${
+                  titleInvalid ? "!border-[#b42318] ring-4 ring-[#f8c9c4]" : ""
                 }`}
               />
-            </label>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => void saveProgress()}
-                disabled={saving}
-                className="flex-1 rounded-lg bg-slate-800 py-2.5 text-sm font-semibold text-white hover:bg-slate-900 disabled:bg-slate-400"
-              >
+              <button type="button" onClick={() => void saveProgress()} disabled={saving} className="btn-secondary">
                 {saving ? "저장 중..." : "중간 저장"}
               </button>
-              <button
-                type="button"
-                onClick={() => void loadProgress()}
-                disabled={!selectedSession}
-                className="flex-1 rounded-lg border border-slate-300 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:text-slate-300"
-              >
+            </div>
+          </div>
+
+          <div className="space-y-3 border-t border-[#d5dbe3] pt-5">
+            <div>
+              <span className="field-label">저장된 문진</span>
+              <div ref={sessionMenuRef} className="relative">
+                <button
+                  type="button"
+                  aria-haspopup="listbox"
+                  aria-expanded={sessionMenuOpen}
+                  onClick={() => setSessionMenuOpen((open) => !open)}
+                  className="field flex items-center justify-between text-left"
+                >
+                  {selectedSession ? (
+                    <SessionOption
+                      session={sessions.find((session) => session.id === selectedSession)}
+                      fallback={selectedSession}
+                    />
+                  ) : (
+                    <span className="text-[#4a5565]">저장된 문진 선택</span>
+                  )}
+                  <svg className="ml-2 shrink-0" width="22" height="22" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M5 8l5 5 5-5" />
+                  </svg>
+                </button>
+                {sessionMenuOpen ? (
+                  <div
+                    role="listbox"
+                    aria-label="저장된 문진 선택"
+                    className="absolute bottom-full z-20 mb-1 max-h-72 w-full overflow-y-auto rounded-xl border-2 border-[#9aa5b4] bg-white shadow-lg"
+                  >
+                    {sessions.length === 0 ? (
+                      <p className="px-4 py-3 text-[#4a5565]">저장된 문진이 없습니다.</p>
+                    ) : (
+                      sessions.map((session) => {
+                        const selected = session.id === selectedSession;
+                        return (
+                          <button
+                            key={session.id}
+                            type="button"
+                            role="option"
+                            aria-selected={selected}
+                            onClick={() => {
+                              setSelectedSession(session.id);
+                              setSessionMenuOpen(false);
+                            }}
+                            className={`flex w-full flex-col items-start border-b border-[#e3e7ec] px-4 py-3 text-left last:border-b-0 ${
+                              selected ? "bg-[#eaf1fa]" : "hover:bg-[#f2f4f7]"
+                            }`}
+                          >
+                            <SessionOption session={session} fallback={session.id} />
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+                ) : null}
+              </div>
+            </div>
+            <div className="flex gap-3">
+              <button type="button" onClick={() => void loadProgress()} disabled={!selectedSession} className="btn-secondary flex-1">
                 불러오기
               </button>
               <button
                 type="button"
                 onClick={() => void deleteProgress()}
                 disabled={!selectedSession || deleting}
-                className="flex-1 rounded-lg border border-red-200 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:border-slate-200 disabled:text-slate-300"
+                className="btn-danger flex-1"
               >
                 {deleting ? "삭제 중..." : "삭제"}
               </button>
             </div>
-            <div ref={sessionMenuRef} className="relative">
-              <button
-                type="button"
-                aria-haspopup="listbox"
-                aria-expanded={sessionMenuOpen}
-                onClick={() => setSessionMenuOpen((open) => !open)}
-                className="flex w-full items-center justify-between rounded-lg border border-slate-300 bg-white px-3 py-2 text-left"
-              >
-                {selectedSession ? (
-                  <SessionOption
-                    session={sessions.find((session) => session.id === selectedSession)}
-                    fallback={selectedSession}
-                  />
-                ) : (
-                  <span className="text-sm font-normal text-slate-500">저장된 문진 선택</span>
-                )}
-                <span className="ml-2 text-xs text-slate-400" aria-hidden="true">
-                  ▾
-                </span>
-              </button>
-              {sessionMenuOpen ? (
-                <div
-                  role="listbox"
-                  aria-label="저장된 문진 선택"
-                  className="absolute z-20 mt-1 max-h-48 w-full overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-md"
-                >
-                  {sessions.length === 0 ? (
-                    <p className="px-3 py-2 text-sm text-slate-400">저장된 문진이 없습니다.</p>
-                  ) : (
-                    sessions.map((session) => {
-                      const selected = session.id === selectedSession;
-                      return (
-                        <button
-                          key={session.id}
-                          type="button"
-                          role="option"
-                          aria-selected={selected}
-                          onClick={() => {
-                            setSelectedSession(session.id);
-                            setSessionMenuOpen(false);
-                          }}
-                          className={`flex w-full flex-col items-start px-3 py-2 text-left ${
-                            selected ? "bg-slate-100" : "hover:bg-slate-50"
-                          }`}
-                        >
-                          <SessionOption session={session} fallback={session.id} />
-                        </button>
-                      );
-                    })
-                  )}
-                </div>
-              ) : null}
-            </div>
-            {saveNote ? <p className="text-xs text-slate-500">{saveNote}</p> : null}
           </div>
+        </section>
 
-          <form onSubmit={handleSubmit} className="space-y-3 border-t border-slate-100 pt-4">
+      <section
+        ref={panelRef}
+        className="card app-chart relative min-w-0"
+        style={{ "--panel-width": panelWidth ? `${panelWidth}px` : "52vw" } as CSSProperties}
+      >
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="가계도 영역 너비 조절"
+          title="끌어서 너비 조절"
+          onPointerDown={onResizeDown}
+          onPointerMove={onResizeMove}
+          onPointerUp={onResizeUp}
+          className="app-resize group absolute inset-y-0 -left-6 z-10 w-6 cursor-col-resize touch-none items-center justify-center"
+        >
+          <span className="h-16 w-1.5 rounded-full bg-[#9aa5b4] group-hover:bg-[#1d4f91]" />
+        </div>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-xl font-bold">우리 가족 가계도</h2>
+          <form onSubmit={handleSubmit}>
             <button
               type="submit"
-              disabled={loading}
-              className="w-full rounded-lg bg-blue-600 py-3 font-bold text-white transition hover:bg-blue-700 disabled:bg-slate-400"
+              disabled={loading || !messages.some((m) => m.role === "patient")}
+              className="btn-neutral btn-sm"
             >
-              {loading ? "AI 가계도 데이터 분석 중..." : "가계도 다시 생성"}
+              {loading ? "그리는 중..." : "가계도 다시 그리기"}
             </button>
-            {error ? <p className="text-sm text-red-600">{error}</p> : null}
           </form>
         </div>
-
-        <div
-          className="relative min-w-0 max-w-full rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
-          style={{ width: panelWidth }}
-        >
-          <div
-            role="separator"
-            aria-orientation="vertical"
-            aria-label="가계도 영역 너비 조절"
-            title="끌어서 너비 조절"
-            onPointerDown={onResizeDown}
-            onPointerMove={onResizeMove}
-            onPointerUp={onResizeUp}
-            className="absolute inset-y-0 -left-2 z-10 hidden w-3 cursor-col-resize touch-none items-center justify-center lg:flex"
-          >
-            <span className="h-12 w-1 rounded-full bg-slate-300" />
+        {chartError ? (
+          <p className="mb-4 rounded-xl border-2 border-[#b42318] bg-[#fdecea] px-4 py-3 font-bold text-[#b42318]" role="alert">
+            {chartError}
+          </p>
+        ) : null}
+        {loading && dataset.length === 0 ? (
+          <div className="flex h-72 items-center justify-center rounded-xl bg-[#f5f7fa] text-[#4a5565]">
+            가계도를 그리고 있습니다...
           </div>
-          <h2 className="mb-4 text-xl font-bold text-slate-800">2. 유전 가계도 시각화</h2>
-          {loading && dataset.length === 0 ? (
-            <div className="flex h-64 items-center justify-center rounded-xl border-2 border-dashed border-slate-200 text-sm text-slate-500">
-              가계도를 생성하는 중입니다...
-            </div>
-          ) : dataset.length > 0 ? (
-            <div className="relative">
-              {loading ? (
-                <div className="absolute right-2 top-2 z-10 rounded-full bg-blue-600 px-3 py-1 text-xs font-medium text-white">
-                  갱신 중...
-                </div>
-              ) : null}
-              <PedigreeCanvas dataset={dataset} />
-            </div>
-          ) : (
-            <div className="flex h-64 items-center justify-center rounded-xl border-2 border-dashed border-slate-200 text-sm text-slate-400">
-              첫 질문(형제/자매 수)에 답하면 가계도가 바로 표시됩니다.
-            </div>
-          )}
-        </div>
-      </div>
-    </main>
+        ) : dataset.length > 0 ? (
+          <PedigreeCanvas dataset={dataset} />
+        ) : (
+          <div className="flex h-72 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#c5cdd8] bg-[#f5f7fa] p-6 text-center">
+            <p className="text-lg font-bold">아직 가계도가 없습니다</p>
+            <p className="text-[#4a5565]">첫 질문에 답하시면 이곳에 가계도가 나타납니다.</p>
+          </div>
+        )}
+      </section>
+      </main>
+    </div>
   );
 }

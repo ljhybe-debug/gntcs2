@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import AnswerInput, { PreviousAnswer } from "@/components/AnswerInput";
 import {
   DONE_MESSAGE,
+  STAGES,
+  stageIndex,
   FlowState,
   Interview,
   StructuredAnswer,
@@ -68,7 +70,21 @@ export default function DialogueChat({
   const listRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
+    const list = listRef.current;
+    if (!list) return;
+    const toBottom = () => {
+      // Grow the box when a long question or large text would not fit.
+      const current = list.querySelector<HTMLElement>("[data-current]");
+      list.style.minHeight = current ? `max(8rem, calc(${current.offsetHeight}px + 2rem + 4px))` : "";
+      list.scrollTop = list.scrollHeight;
+    };
+    toBottom();
+    // Keep the current question in view when the text size or window changes.
+    const observer = new ResizeObserver(toBottom);
+    observer.observe(list);
+    const current = list.querySelector("[data-current]");
+    if (current) observer.observe(current);
+    return () => observer.disconnect();
   }, [messages]);
 
   useEffect(() => {
@@ -156,45 +172,74 @@ export default function DialogueChat({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resetToken]);
 
+  const stage = stageIndex(flow.step);
+  const hasAnswer = lastAnswerIndex >= 0;
+  let currentIndex = messages.length - 1;
+  while (currentIndex >= 0 && messages[currentIndex].role !== "counselor") currentIndex -= 1;
+
+  function confirmReset() {
+    if (hasAnswer && !window.confirm("지금까지 입력한 답변을 모두 지우고 처음부터 다시 시작할까요?")) return;
+    resetChat();
+  }
+
   return (
-    <div className="flex h-full min-h-[28rem] flex-col">
-      <div className="mb-3 flex items-center justify-between">
-        <p className="text-sm text-slate-500">
-          조부모~자녀까지, 샘플 문진 순서대로 질문합니다.
-        </p>
-        <button
-          type="button"
-          onClick={resetChat}
-          className="text-xs font-medium text-slate-500 hover:text-slate-800"
-        >
-          대화 초기화
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-xl font-bold">문진하기</h2>
+        <button type="button" onClick={confirmReset} disabled={!hasAnswer} className="btn-neutral btn-sm">
+          처음부터 다시
         </button>
+      </div>
+
+      <div>
+        <p className="mb-2 font-bold text-[#1d4f91]" aria-live="polite">
+          {stage < STAGES.length
+            ? `${STAGES.length}단계 중 ${stage + 1}단계 (${STAGES[stage]})`
+            : "문진을 모두 마쳤습니다"}
+        </p>
+        <ol className="grid grid-cols-5 gap-1.5" aria-label="문진 진행 단계">
+          {STAGES.map((name, i) => (
+            <li key={name} aria-current={i === stage ? "step" : undefined}>
+              <span className={`block h-2 rounded-full ${i <= stage ? "bg-[#1d4f91]" : "bg-[#d5dbe3]"}`} />
+              <span
+                className={`mt-1 hidden text-center text-[0.8rem] leading-tight sm:block ${
+                  i === stage ? "font-bold text-[#1d4f91]" : "text-[#4a5565]"
+                }`}
+              >
+                {name}
+              </span>
+            </li>
+          ))}
+        </ol>
       </div>
 
       <div
         ref={listRef}
-        className="flex-1 space-y-3 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-3"
+        role="log"
+        aria-label="문진 대화 내용"
+        tabIndex={0}
+        className="max-h-[clamp(11rem,30vh,20rem)] min-h-[8rem] space-y-3 overflow-y-auto rounded-xl border border-[#c5cdd8] bg-[#f5f7fa] p-4"
       >
         {messages.map((message, index) => {
           const isCounselor = message.role === "counselor";
+          const isCurrent = index === currentIndex;
           return (
-            <div
-              key={`${index}-${message.role}`}
-              className={`flex ${isCounselor ? "justify-start" : "justify-end"}`}
-            >
+            <div key={`${index}-${message.role}`} data-current={isCurrent || undefined} className={`flex ${isCounselor ? "justify-start" : "justify-end"}`}>
               <div
-                className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm leading-relaxed ${
-                  isCounselor
-                    ? "rounded-tl-md bg-white text-slate-800 shadow-sm"
-                    : "rounded-tr-md bg-blue-600 text-white"
+                className={`max-w-[92%] whitespace-pre-wrap rounded-2xl px-4 py-3 ${
+                  isCurrent
+                    ? "rounded-tl-sm border-2 border-[#1d4f91] bg-white text-[1.1rem] font-bold"
+                    : isCounselor
+                      ? "rounded-tl-sm border border-[#d5dbe3] bg-white text-[#3a4452]"
+                      : "rounded-tr-sm bg-[#1d4f91] text-white"
                 }`}
               >
                 <div
-                  className={`mb-1 text-[11px] font-semibold ${
-                    isCounselor ? "text-slate-400" : "text-blue-100"
+                  className={`mb-0.5 text-[0.8rem] font-bold ${
+                    isCurrent ? "text-[#1d4f91]" : isCounselor ? "text-[#5b6675]" : "text-[#dbe7f7]"
                   }`}
                 >
-                  {isCounselor ? "상담원" : "환자"}
+                  {isCurrent ? (stage < STAGES.length ? "현재 질문" : "안내") : isCounselor ? "질문" : "내 답변"}
                 </div>
                 {message.text}
               </div>
@@ -203,27 +248,20 @@ export default function DialogueChat({
         })}
       </div>
 
-      <AnswerInput
-        key={inputKey}
-        spec={answerSpec(flow.step)}
-        allowDigits={flow.step.id === "done"}
-        previous={previous}
-        onSubmit={appendAnswer}
-      />
-      <div className="mt-2 flex items-center gap-2">
-        <button
-          type="button"
-          onClick={goBack}
-          disabled={lastAnswerIndex < 0}
-          className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:border-slate-200 disabled:text-slate-300 disabled:hover:bg-transparent"
-        >
-          ← 이전 질문
-        </button>
+      <div className="rounded-xl bg-[#eaf1fa] p-4">
         {previous ? (
-          <span className="text-xs text-slate-500" role="status">
-            답변을 수정한 뒤 다시 전송해 주세요.
-          </span>
+          <p className="mb-3 font-bold text-[#163d72]" role="status">
+            이전 질문으로 돌아왔습니다. 답변을 고친 뒤 다시 진행해 주세요.
+          </p>
         ) : null}
+        <AnswerInput
+          key={inputKey}
+          spec={answerSpec(flow.step)}
+          allowDigits={flow.step.id === "done"}
+          previous={previous}
+          onSubmit={appendAnswer}
+          onBack={hasAnswer ? goBack : undefined}
+        />
       </div>
     </div>
   );

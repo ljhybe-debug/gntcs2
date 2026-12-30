@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, KeyboardEvent, useState } from "react";
+import { FormEvent, KeyboardEvent, ReactNode, useState } from "react";
 import { AnswerSpec, AnswerValues, PersonInfo, Sex, StructuredAnswer } from "@/lib/counselingFlow";
 
 const MAX_COUNT = 15;
@@ -10,11 +10,10 @@ const UNKNOWN = "unknown";
 const COUNTS = Array.from({ length: MAX_COUNT + 1 }, (_, i) => String(i));
 const YEARS = Array.from({ length: MAX_AGE }, (_, i) => String(i + 1));
 const MONTHS = Array.from({ length: 11 }, (_, i) => `${i + 1}m`);
-
-const fieldClass =
-  "min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none ring-blue-500 focus:ring-2";
-const submitClass =
-  "shrink-0 rounded-lg bg-slate-800 px-4 py-2 text-sm font-medium text-white hover:bg-slate-900 disabled:bg-slate-300";
+const DECADES = Array.from({ length: 11 }, (_, i) => ({
+  label: i === 0 ? "10세 미만" : i === 10 ? "100세 이상" : `${i * 10}대`,
+  years: YEARS.filter((age) => Math.min(Math.floor(Number(age) / 10), 10) === i)
+}));
 
 const DIGITS = /[0-9０-９]/g;
 
@@ -47,6 +46,18 @@ function toPerson(sex: string, age: string): Omit<PersonInfo, "children"> {
   return person;
 }
 
+function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  return (
+    <label className="block min-w-0">
+      <span className="field-label">
+        {label}
+        {hint ? <span className="ml-1.5 font-normal text-[#4a5565]">{hint}</span> : null}
+      </span>
+      {children}
+    </label>
+  );
+}
+
 function CountSelect({
   label,
   value,
@@ -57,50 +68,42 @@ function CountSelect({
   onChange: (value: string) => void;
 }) {
   return (
-    <select
-      aria-label={label}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className={`${fieldClass} flex-1`}
-    >
-      <option value="" disabled>
-        {label} 선택
-      </option>
-      {COUNTS.map((n) => (
-        <option key={n} value={n}>
-          {n}명
+    <Field label={label}>
+      <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} className="field">
+        <option value="" disabled>
+          눌러서 선택하세요
         </option>
-      ))}
-    </select>
+        {COUNTS.map((n) => (
+          <option key={n} value={n}>
+            {n === "0" ? "0명 (없음)" : `${n}명`}
+          </option>
+        ))}
+      </select>
+    </Field>
   );
 }
 
 function SexSelect({
   label = "성별",
-  placeholder = "성별",
   value,
   child,
   onChange
 }: {
   label?: string;
-  placeholder?: string;
   value: string;
   child?: boolean;
   onChange: (value: string) => void;
 }) {
   return (
-    <select
-      aria-label={label}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className={`${fieldClass} flex-1`}
-    >
-      <option value="" disabled>
-        {placeholder}
-      </option>
-      <option value="M">{sexLabel("M", child)}</option>
-      <option value="F">{sexLabel("F", child)}</option>
-    </select>
+    <Field label="성별">
+      <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} className="field">
+        <option value="" disabled>
+          선택하세요
+        </option>
+        <option value="M">{child ? "아들" : "남자"}</option>
+        <option value="F">{child ? "딸" : "여자"}</option>
+      </select>
+    </Field>
   );
 }
 
@@ -117,37 +120,33 @@ function AgeSelect({
   allowUnknown?: boolean;
   onChange: (value: string) => void;
 }) {
-  const yearOptions = YEARS.map((age) => (
-    <option key={age} value={age}>
-      {ageLabel(age)}
-    </option>
-  ));
   return (
-    <select
-      aria-label={label}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className={`${fieldClass} flex-1`}
-    >
-      <option value="" disabled>
-        나이 선택
-      </option>
-      {allowUnknown ? <option value={UNKNOWN}>모름</option> : null}
-      {child ? (
-        <>
-          <optgroup label="개월">
+    <Field label="나이">
+      <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} className="field">
+        <option value="" disabled>
+          선택하세요
+        </option>
+        {allowUnknown ? <option value={UNKNOWN}>모름</option> : null}
+        {child ? (
+          <optgroup label="1세 미만">
             {MONTHS.map((age) => (
               <option key={age} value={age}>
                 {ageLabel(age)}
               </option>
             ))}
           </optgroup>
-          <optgroup label="세">{yearOptions}</optgroup>
-        </>
-      ) : (
-        yearOptions
-      )}
-    </select>
+        ) : null}
+        {DECADES.map((decade) => (
+          <optgroup key={decade.label} label={decade.label}>
+            {decade.years.map((age) => (
+              <option key={age} value={age}>
+                {ageLabel(age)}
+              </option>
+            ))}
+          </optgroup>
+        ))}
+      </select>
+    </Field>
   );
 }
 
@@ -220,9 +219,10 @@ interface AnswerInputProps {
   allowDigits?: boolean;
   previous?: PreviousAnswer;
   onSubmit: (text: string, structured?: StructuredAnswer) => void;
+  onBack?: () => void;
 }
 
-export default function AnswerInput({ spec, allowDigits, previous, onSubmit }: AnswerInputProps) {
+export default function AnswerInput({ spec, allowDigits, previous, onSubmit, onBack }: AnswerInputProps) {
   const [initial] = useState(() => initialDraft(spec, allowDigits, previous));
   const [count, setCount] = useState(initial.count);
   const [sex, setSex] = useState(initial.sex);
@@ -331,118 +331,114 @@ export default function AnswerInput({ spec, allowDigits, previous, onSubmit }: A
     }
   };
 
-  const submitButton = (
-    <button type="submit" disabled={!ready} className={submitClass}>
-      전송
-    </button>
-  );
+  const gridClass = "grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-3";
+  let fields: ReactNode;
 
-  const digitHint = digitBlocked ? (
-    <p className="text-xs text-red-600" role="status">
-      {spec.kind === "text" ? "이 칸에는 숫자를 입력할 수 없습니다." : "숫자는 선택 상자에서 골라 주세요."}
-    </p>
-  ) : null;
-
-  if (spec.kind === "count" || spec.kind === "sex" || spec.kind === "age") {
-    return (
-      <form onSubmit={handleSubmit} className="mt-3 flex gap-2">
-        {spec.kind === "count" ? (
-          <CountSelect label={spec.label} value={count} onChange={setCount} />
-        ) : spec.kind === "sex" ? (
-          <SexSelect value={sex} placeholder="성별 선택" onChange={setSex} />
-        ) : (
-          <AgeSelect value={age} onChange={setAge} />
-        )}
-        {submitButton}
-      </form>
-    );
-  }
-
-  if (spec.kind === "person") {
-    return (
-      <form onSubmit={handleSubmit} className="mt-3 space-y-2">
-        <div className="flex gap-2">
+  if (spec.kind === "count") {
+    fields = <CountSelect label={spec.label} value={count} onChange={setCount} />;
+  } else if (spec.kind === "sex") {
+    fields = <SexSelect value={sex} onChange={setSex} />;
+  } else if (spec.kind === "age") {
+    fields = <AgeSelect value={age} onChange={setAge} />;
+  } else if (spec.kind === "person") {
+    fields = (
+      <>
+        <div className={gridClass}>
           {spec.askSex ? <SexSelect value={sex} child={spec.child} onChange={setSex} /> : null}
           <AgeSelect value={age} child={spec.child} allowUnknown onChange={setAge} />
           {spec.askHealth ? (
-            <select
-              aria-label="생존 여부"
-              value={status}
-              onChange={(e) => setStatus(e.target.value)}
-              className={`${fieldClass} flex-1`}
-            >
-              <option value="alive">생존</option>
-              <option value="deceased">사망</option>
-            </select>
-          ) : (
-            submitButton
-          )}
+            <Field label="생존 여부">
+              <select
+                aria-label="생존 여부"
+                value={status}
+                onChange={(e) => setStatus(e.target.value)}
+                className="field"
+              >
+                <option value="alive">생존</option>
+                <option value="deceased">사망</option>
+              </select>
+            </Field>
+          ) : null}
         </div>
         {spec.askHealth ? (
-          <div className="flex gap-2">
+          <Field label={status === "deceased" ? "질환 또는 사망 원인" : "질환"} hint="(없으면 비워 두세요)">
             <input
               type="text"
               aria-label="질환"
               value={text}
               onChange={(e) => updateText(e.target.value)}
-              placeholder="질환 또는 사망 원인 (없으면 비워 두세요)"
-              className={`${fieldClass} flex-1`}
+              placeholder="예: 위암"
+              className="field"
             />
-            {submitButton}
-          </div>
+          </Field>
         ) : null}
-        {digitHint}
-      </form>
+      </>
     );
-  }
-
-  if (spec.kind === "children") {
-    return (
-      <form onSubmit={handleSubmit} className="mt-3 space-y-2">
-        <div className="flex gap-2">
-          <CountSelect label="자녀 수" value={count} onChange={updateRowCount} />
-          {submitButton}
-        </div>
-        {rows.length > 0 ? (
-          <div className="max-h-48 space-y-2 overflow-y-auto p-0.5">
-            {rows.map((row, i) => (
-              <div key={i} className="flex items-center gap-2">
-                <span className="w-12 shrink-0 text-xs font-medium text-slate-500">자녀 {i + 1}</span>
-                <SexSelect
-                  label={`자녀 ${i + 1} 성별`}
-                  value={row.sex}
-                  child
-                  onChange={(value) => updateRow(i, { sex: value })}
-                />
-                <AgeSelect
-                  label={`자녀 ${i + 1} 나이`}
-                  value={row.age}
-                  child
-                  allowUnknown
-                  onChange={(value) => updateRow(i, { age: value })}
-                />
-              </div>
-            ))}
-          </div>
-        ) : null}
-      </form>
+  } else if (spec.kind === "children") {
+    fields = (
+      <>
+        <CountSelect label="자녀 수" value={count} onChange={updateRowCount} />
+        {rows.map((row, i) => (
+          <fieldset key={i} className="rounded-xl border border-[#c5cdd8] bg-white p-3">
+            <legend className="px-1.5 font-bold">{i + 1}번째 자녀</legend>
+            <div className={gridClass}>
+              <SexSelect
+                label={`자녀 ${i + 1} 성별`}
+                value={row.sex}
+                child
+                onChange={(value) => updateRow(i, { sex: value })}
+              />
+              <AgeSelect
+                label={`자녀 ${i + 1} 나이`}
+                value={row.age}
+                child
+                allowUnknown
+                onChange={(value) => updateRow(i, { age: value })}
+              />
+            </div>
+          </fieldset>
+        ))}
+      </>
+    );
+  } else {
+    fields = (
+      <Field label="추가로 남길 내용" hint="(선택)">
+        <textarea
+          rows={3}
+          value={text}
+          onChange={(e) => updateText(e.target.value)}
+          onKeyDown={onKeyDown}
+          placeholder="더 알려 주실 내용을 적어 주세요."
+          className="field resize-y"
+        />
+      </Field>
     );
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mt-3 space-y-2">
-      <div className="flex gap-2">
-        <textarea
-          rows={2}
-          value={text}
-          onChange={(e) => updateText(e.target.value)}
-          onKeyDown={onKeyDown}
-          placeholder="답변을 입력하세요. Enter로 전송, Shift+Enter로 줄바꿈"
-          className="min-h-[2.75rem] flex-1 resize-none rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none ring-blue-500 focus:ring-2"
-        />
-        {submitButton}
+    <form onSubmit={handleSubmit} className="space-y-3">
+      {fields}
+      {digitBlocked ? (
+        <p className="font-bold text-[#b42318]" role="alert">
+          {spec.kind === "text" ? "이 칸에는 숫자를 입력할 수 없습니다." : "나이는 위의 나이 칸에서 골라 주세요."}
+        </p>
+      ) : null}
+      <div className="flex gap-3 pt-1">
+        <button type="button" onClick={onBack} disabled={!onBack} className="btn-neutral shrink-0">
+          <span aria-hidden="true">←</span> 이전
+        </button>
+        <button type="submit" disabled={!ready} className="btn-primary flex-1">
+          {spec.kind === "text" ? (
+            "내용 남기기"
+          ) : !ready ? (
+            "항목을 선택해 주세요"
+          ) : (
+            <>
+              다음 <span aria-hidden="true">→</span>
+            </>
+          )}
+        </button>
       </div>
-      {digitHint}
     </form>
   );
 }

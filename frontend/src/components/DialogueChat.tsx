@@ -1,13 +1,18 @@
 "use client";
 
-import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import AnswerInput, { PreviousAnswer } from "@/components/AnswerInput";
 import {
   DONE_MESSAGE,
   FlowState,
   Interview,
+  StructuredAnswer,
+  answerSpec,
+  answerValues,
   applyAnswer,
   createFlowState,
-  questionText
+  questionText,
+  replayAnswers
 } from "@/lib/counselingFlow";
 
 export type ChatRole = "counselor" | "patient";
@@ -15,6 +20,7 @@ export type ChatRole = "counselor" | "patient";
 export interface ChatMessage {
   role: ChatRole;
   text: string;
+  answer?: StructuredAnswer;
 }
 
 export function buildDialogueTranscript(messages: ChatMessage[]): string {
@@ -39,6 +45,7 @@ interface DialogueChatProps {
     siblingCount: number;
     interview: Interview;
   }) => void;
+  onBack?: (payload: { messages: ChatMessage[]; interview: Interview }) => void;
   onReset?: () => void;
 }
 
@@ -49,13 +56,15 @@ export default function DialogueChat({
   restored,
   resetToken = 0,
   onPatientAnswer,
+  onBack,
   onReset
 }: DialogueChatProps) {
   const [flow, setFlow] = useState<FlowState>(createFlowState);
   const [messages, setMessages] = useState<ChatMessage[]>([
     { role: "counselor", text: questionText({ id: "sibling_count" }) }
   ]);
-  const [draft, setDraft] = useState("");
+  const [inputKey, setInputKey] = useState(0);
+  const [previous, setPrevious] = useState<PreviousAnswer | undefined>();
   const listRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -70,17 +79,21 @@ export default function DialogueChat({
     if (!restored) return;
     setFlow(restored.flow);
     setMessages(restored.messages);
-    setDraft("");
+    setPrevious(undefined);
+    setInputKey((key) => key + 1);
     onSiblingCount?.(restored.flow.interview.siblingCount);
     onMessagesChange?.(restored.messages);
   }, [restored]);
 
-  function appendAnswer(text: string) {
+  function appendAnswer(text: string, structured?: StructuredAnswer) {
     const trimmed = text.trim();
     if (!trimmed) return;
 
-    const nextFlow = applyAnswer(flow, trimmed);
-    const nextMessages: ChatMessage[] = [...messages, { role: "patient", text: trimmed }];
+    const nextFlow = applyAnswer(flow, trimmed, structured);
+    const nextMessages: ChatMessage[] = [
+      ...messages,
+      structured ? { role: "patient", text: trimmed, answer: structured } : { role: "patient", text: trimmed }
+    ];
 
     if (flow.step.id !== "done") {
       nextMessages.push({
@@ -100,19 +113,26 @@ export default function DialogueChat({
       siblingCount: nextFlow.interview.siblingCount,
       interview: nextFlow.interview
     });
-    setDraft("");
+    setPrevious(undefined);
+    setInputKey((key) => key + 1);
   }
 
-  function onSubmit(event: FormEvent) {
-    event.preventDefault();
-    appendAnswer(draft);
-  }
+  let lastAnswerIndex = messages.length - 1;
+  while (lastAnswerIndex >= 0 && messages[lastAnswerIndex].role !== "patient") lastAnswerIndex -= 1;
 
-  function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
-    if (event.key === "Enter" && !event.shiftKey) {
-      event.preventDefault();
-      appendAnswer(draft);
-    }
+  function goBack() {
+    if (lastAnswerIndex < 0) return;
+    const lastAnswer = messages[lastAnswerIndex];
+    const prevMessages = messages.slice(0, lastAnswerIndex);
+    const prevFlow = replayAnswers(prevMessages.filter((m) => m.role === "patient"));
+
+    setFlow(prevFlow);
+    setMessages(prevMessages);
+    setPrevious({ text: lastAnswer.text, values: answerValues(flow.interview, prevFlow.step) });
+    setInputKey((key) => key + 1);
+    onSiblingCount?.(prevFlow.interview.siblingCount);
+    onMessagesChange?.(prevMessages);
+    onBack?.({ messages: prevMessages, interview: prevFlow.interview });
   }
 
   function resetChat() {
@@ -125,7 +145,8 @@ export default function DialogueChat({
     onSiblingCount?.(0);
     onMessagesChange?.(initial);
     onReset?.();
-    setDraft("");
+    setPrevious(undefined);
+    setInputKey((key) => key + 1);
   }
 
   useEffect(() => {
@@ -182,23 +203,28 @@ export default function DialogueChat({
         })}
       </div>
 
-      <form onSubmit={onSubmit} className="mt-3 flex gap-2">
-        <textarea
-          rows={2}
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={onKeyDown}
-          placeholder="답변을 입력하세요. Enter로 전송, Shift+Enter로 줄바꿈"
-          className="min-h-[2.75rem] flex-1 resize-none rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none ring-blue-500 focus:ring-2"
-        />
+      <AnswerInput
+        key={inputKey}
+        spec={answerSpec(flow.step)}
+        allowDigits={flow.step.id === "done"}
+        previous={previous}
+        onSubmit={appendAnswer}
+      />
+      <div className="mt-2 flex items-center gap-2">
         <button
-          type="submit"
-          disabled={!draft.trim()}
-          className="rounded-lg bg-slate-800 px-4 text-sm font-medium text-white hover:bg-slate-900 disabled:bg-slate-300"
+          type="button"
+          onClick={goBack}
+          disabled={lastAnswerIndex < 0}
+          className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:border-slate-200 disabled:text-slate-300 disabled:hover:bg-transparent"
         >
-          전송
+          ← 이전 질문
         </button>
-      </form>
+        {previous ? (
+          <span className="text-xs text-slate-500" role="status">
+            답변을 수정한 뒤 다시 전송해 주세요.
+          </span>
+        ) : null}
+      </div>
     </div>
   );
 }

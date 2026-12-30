@@ -285,6 +285,20 @@ export default function Home() {
               setInterview(nextInterview);
               void generatePedigree(nextMessages, count, nextInterview);
             }}
+            onBack={({ messages: prevMessages, interview: prevInterview }) => {
+              setMessages(prevMessages);
+              setSiblingCount(prevInterview.siblingCount);
+              if (prevMessages.some((m) => m.role === "patient")) {
+                setInterview(prevInterview);
+                void generatePedigree(prevMessages, prevInterview.siblingCount, prevInterview);
+                return;
+              }
+              requestId.current += 1;
+              setInterview(null);
+              setDataset([]);
+              setError(null);
+              setLoading(false);
+            }}
             onReset={() => {
               requestId.current += 1;
               setMessages([]);

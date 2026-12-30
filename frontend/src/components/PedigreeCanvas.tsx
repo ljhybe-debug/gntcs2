@@ -126,20 +126,20 @@ export default function PedigreeCanvas({ dataset }: PedigreeProps) {
       <Script
         src={JQUERY_JS}
         strategy="afterInteractive"
-        onLoad={() => setJqueryReady(true)}
+        onReady={() => setJqueryReady(true)}
       />
       {jqueryReady ? (
         <Script
           src={D3_JS}
           strategy="afterInteractive"
-          onLoad={() => setD3Ready(true)}
+          onReady={() => setD3Ready(true)}
         />
       ) : null}
       {jqueryReady && d3Ready ? (
         <Script
           src={PEDIGREE_JS}
           strategy="afterInteractive"
-          onLoad={() => setPedigreeReady(true)}
+          onReady={() => setPedigreeReady(true)}
           onError={() => setError("pedigreejs script failed to load")}
         />
       ) : null}
